@@ -1,15 +1,29 @@
 name: update-index
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - src/Resources/download/index.html
+      - src/Resources/download/releases.json
   workflow_dispatch:
+
+# Overlapping runs could overwrite the newer files with the older ones.
+concurrency:
+  group: update-index
 
 jobs:
   update-index:
     name: Update index.html
+    if: github.repository == 'espressif/idf-installer'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+        with:
+          # Without ref, re-running an old run would publish the old files again.
+          ref: ${{ github.ref }}
       - name: Link Checker
         uses: lycheeverse/lychee-action@v2
         with:

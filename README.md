@@ -372,6 +372,19 @@ Repackage of Git for Windows. Git for Windows is provided in ```.7z.exe``` forma
 
 ## Automatic release of IDF Windows Installer
 
+### Offline installer for new ESP-IDF releases
+
+The workflow `check-esp-idf-release` runs daily and starts `build-installer-any` for every new stable ESP-IDF v5.x release. The build publishes the offline installer and creates a release PR. Merge the PR to make the release available on the web page. Installers are built one at a time, so an open release PR holds back the next version.
+
+If `check-esp-idf-release` fails, its log names the release that needs attention. Unsuccessful builds have to be re-run manually, after any other release PR is merged:
+
+* Build job failed: delete the GitHub release `offline-X.Y.Z` of this repository if it exists, then re-run the build.
+* PR is missing or was closed without merging: re-run only the job "Create installer release PR".
+
+Reviewers of the release PRs are set in the repository variable `INSTALLER_PR_REVIEWERS` (comma-separated GitHub usernames of collaborators).
+
+### Manual release
+
 There is the workflow for the automatic release of IDF Windows installer (build-installer-any), in this workflow few parameters have to be specified:
 
 * Installer Type - choose the installer type (offline, online, espressif-ide)
@@ -381,4 +394,4 @@ There is the workflow for the automatic release of IDF Windows installer (build-
 
 The offline installer buttons on the index page are created based on the variable `SUPPORTED_IDF_VERSIONS` which has to be edited in the workflow file if the change is needed.
 
-This workflow will edit all necessary files and create PR, after the PR is reviewed and merged the workflow for updating the index.html is triggered and release will be available on the web page.
+This workflow will edit all necessary files and create PR, after the PR is reviewed and merged, the workflow `update-index` starts automatically and makes the release available on the web page. It can also be started manually.
