@@ -1,4 +1,6 @@
 name: build-installer-any
+# scripts/trigger_offline_installer.sh finds the build of a given version by this title
+run-name: Build ${{ inputs.installer_type }} installer ${{ inputs.installer_type == 'online' && inputs.online_installer_version || inputs.esp_idf_version }}
 
 on:
     workflow_dispatch:
@@ -76,15 +78,19 @@ jobs:
             fail-fast: false
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v4
-            
+              uses: actions/checkout@v7
+              with:
+                # Without ref, a re-run checks out the commit of the first attempt. Its releases.json lacks
+                # the releases merged since then and the release PR would conflict.
+                ref: ${{ github.ref }}
+
             - name: Set up Python
-              uses: actions/setup-python@v5
+              uses: actions/setup-python@v7
               with:
                 python-version: '3.11'
 
             - name: Download artifacts
-              uses: actions/download-artifact@v4
+              uses: actions/download-artifact@v8
               with:
                 name: installer-size
                 path: ./
@@ -129,4 +135,4 @@ jobs:
                 branch: 'release-${{ env.INSTALLER_TYPE }}${{ env.ESP_IDF_VERSION }}-installer'
                 delete-branch: true
                 base: 'main'
-                reviewers: georgik, jakub-kocka
+                reviewers: ${{ vars.INSTALLER_PR_REVIEWERS }}

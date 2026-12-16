@@ -1,0 +1,40 @@
+name: check-esp-idf-release
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  # Merging a release PR changes this file, so the next waiting build can start right away.
+  push:
+    branches:
+      - main
+    paths:
+      - src/Resources/download/releases.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: write # start build-installer.yml
+
+concurrency:
+  group: check-esp-idf-release
+
+jobs:
+  check-esp-idf-release:
+    name: Start offline installer build for new ESP-IDF v5.x release
+    if: github.repository == 'espressif/idf-installer'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          # Without ref, a re-run would report the releases merged since the first attempt as not listed.
+          ref: ${{ github.ref }}
+      - name: Check ESP-IDF releases
+        run: ./scripts/trigger_offline_installer.sh
+      # GitHub disables scheduled workflows after 60 days without a commit in the repository.
+      - name: Keep the schedule enabled
+        if: always()
+        run: gh workflow enable check-esp-idf-release.yml --repo "$GITHUB_REPOSITORY"

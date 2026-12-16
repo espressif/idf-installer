@@ -13,50 +13,27 @@ INDEX_PATH = "./src/Resources/download/index.html"
 INNO_SETUP_PATH = "./src/InnoSetup/IdfToolsSetup.iss"
 INDEX_TEMPLATE_PATH = "./src/Resources/templates/template_index.html"
 
-class AddedInstallers:
-    """This class stores if all installer types for all supported versions have been added"""
-    def __init__(self, supported_idf_versions):
-        self.online = False
-        self.offline = False
-        self.espressif_ide = False
-
-        self.supported_idf_versions = supported_idf_versions
-        
-    def all_added(self):
-        """Check if all installer objects for buttons have been added"""
-        return self.online and self.offline and self.espressif_ide and len(self.supported_idf_versions) == 0  
+def version_key(version):
+    """Convert 'X.Y' or 'X.Y.Z' to a tuple of numbers, because '5.5.10' < '5.5.9' when compared as text"""
+    return tuple(int(part) for part in version.split('.'))
 
 
 def update_index(releases, supported_idf_versions):
     """Update the index.html file with the new release of the installer"""
-    added_installers = AddedInstallers(supported_idf_versions)
-    
-    online = None
-    espressif_ide = None
+    # releases.json starts with the installer released last
+    online = next(release for release in releases if release['type'] == 'online')
+    espressif_ide = next(release for release in releases if release['type'] == 'espressif-ide')
+
+    # The installer released last is not always the highest version, e.g. when a failed build is repeated later
     offline = []
-    for release in releases:
-        if added_installers.all_added():
-            break
-        
-        if release['type'] == 'online' and not added_installers.online:
-            online = release
-            added_installers.online = True
-
-        if release['type'] == 'espressif-ide' and not added_installers.espressif_ide:
-            espressif_ide = release
-            added_installers.espressif_ide = True
-
-        if release['type'] == 'offline' and not added_installers.offline:
-            for version in added_installers.supported_idf_versions:
-                if version in release['version']:
-                    offline.append(release)
-                    added_installers.supported_idf_versions.remove(version)
-                    break
-            if len(added_installers.supported_idf_versions) == 0:
-                added_installers.offline = True
+    for supported_version in supported_idf_versions:
+        candidates = [release for release in releases if release['type'] == 'offline'
+                      and version_key(release['version'])[:2] == version_key(supported_version)]
+        if candidates:
+            offline.append(max(candidates, key=lambda item: version_key(item['version'])))
 
     # sort for offline installer objects for buttons
-    offline_sorted = sorted(offline, key=lambda item: item['version'], reverse=True)
+    offline_sorted = sorted(offline, key=lambda item: version_key(item['version']), reverse=True)
 
     try:
         with open(INDEX_TEMPLATE_PATH, encoding="utf-8") as f:
